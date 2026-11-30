@@ -1,46 +1,16 @@
-workflows:
-  ios-unsigned-ipa:
-    name: Build Unsigned iOS IPA
-    max_build_duration: 60
-    instance_type: mac_mini_m2
-    environment:
-      xcode: latest
-    scripts:
-      - name: Generate Xcode project with XcodeGen
-        script: |
-          set -euo pipefail
-          if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
-          fi
-          xcodegen generate
-      - name: Build unsigned iOS app
-        script: |
-          set -euo pipefail
-          mkdir -p build
-          xcodebuild \
-            -project Sego_2017.xcodeproj \
-            -scheme Sego_2017 \
-            -sdk iphoneos \
-            -configuration Release \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=YES \
-            build
       - name: Package unsigned IPA
         script: |
           set -euo pipefail
-          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -name "*.app" -maxdepth 2 | head -n 1)
-          echo "Encontrada app en: $APP_PATH"
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -name "Sego_2017.app" -maxdepth 2 | head -n 1)
+          echo "APP_PATH=$APP_PATH"
           test -n "$APP_PATH"
+          ls -lh "$APP_PATH/Sego_2017"
           rm -rf Payload build/ipa
           mkdir -p Payload build/ipa
-          cp -R "$APP_PATH" Payload/
-          ls -la Payload
-          cd Payload && zip -r -y "../build/ipa/Sego_2017-unsigned.ipa" .
-          ls -lh ../build/ipa/
-    artifacts:
-      - build/ipa/*.ipa
+          cp -R "$APP_PATH" Payload/Sego_2017.app
+          (cd Payload && zip -r -y "../build/ipa/Sego_2017-unsigned.ipa" .)
+          ls -lh build/ipa/Sego_2017-unsigned.ipa
+
+
 
 
