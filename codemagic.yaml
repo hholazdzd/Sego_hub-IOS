@@ -31,11 +31,16 @@ workflows:
       - name: Package unsigned IPA
         script: |
           set -euo pipefail
-          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -name "*.app" -maxdepth 2 | head -n 1)
+          echo "Encontrada app en: $APP_PATH"
           test -n "$APP_PATH"
+          rm -rf Payload build/ipa
           mkdir -p Payload build/ipa
           cp -R "$APP_PATH" Payload/
-          zip -r -y "build/ipa/Sego_2017-unsigned.ipa" Payload
+          ls -la Payload
+          cd Payload && zip -r -y "../build/ipa/Sego_2017-unsigned.ipa" .
+          ls -lh ../build/ipa/
     artifacts:
       - build/ipa/*.ipa
+
 
