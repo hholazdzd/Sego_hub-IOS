@@ -1,1 +1,37 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Build Unsigned iOS IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Generate Xcode project with XcodeGen
+        script: |
+          xcodegen generate
+      - name: Build unsigned iOS app
+        script: |
+          set -euo pipefail
+          mkdir -p build
+          xcodebuild \
+            -project Sego_2017.xcodeproj \
+            -scheme Sego_2017 \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+      - name: Package unsigned IPA
+        script: |
+          set -euo pipefail
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
+          test -n "$APP_PATH"
+          mkdir -p Payload build/ipa
+          cp -R "$APP_PATH" Payload/
+          zip -r -y "build/ipa/Sego_2017-unsigned.ipa" Payload
+    artifacts:
+      - build/ipa/*.ipa
 
