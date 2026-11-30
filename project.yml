@@ -3,20 +3,85 @@ options:
   bundleIdPrefix: com.sego2017
   deploymentTarget:
     iOS: "16.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+  indentWidth: 2
+  tabWidth: 2
+  usesTabs: false
+  developmentLanguage: es
+  knownRegions:
+    - es
+    - en
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: NO
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    PROVISIONING_PROFILE_SPECIFIER: ""
+    CODE_SIGN_IDENTITY: ""
 targets:
   Sego_2017:
     type: application
     platform: iOS
+    deploymentTarget:
+      iOS: "16.0"
     sources:
       - path: Sources
         excludes:
-          - Info.plist
+          - "**/.DS_Store"
+          - "**/*.md"
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundleDisplayName: Sego_2017
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundlePackageType: APPL
+        CFBundleInfoDictionaryVersion: "6.0"
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UIApplicationSupportsIndirectInputEvents: true
+        UILaunchScreen:
+          UIColorName: ""
+          UIImageName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
+        PRODUCT_NAME: Sego_2017
+        PRODUCT_BUNDLE_IDENTIFIER: com.sego2017.hubios
         INFOPLIST_FILE: Sources/Info.plist
-        PRODUCT_BUNDLE_IDENTIFIER: com.sego2017.volt.executor
-        MARKETING_VERSION: "2.0.0"
+        GENERATE_INFOPLIST_FILE: NO
         CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0.0"
         TARGETED_DEVICE_FAMILY: "1,2"
-        CODE_SIGNING_ALLOWED: "NO"
-        CODE_SIGNING_REQUIRED: "NO"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_ALLOWED: NO
+        CODE_SIGN_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        AD_HOC_CODE_SIGNING_ALLOWED: YES
+      configs:
+        Debug:
+          ONLY_ACTIVE_ARCH: YES
+          SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+        Release:
+          ONLY_ACTIVE_ARCH: NO
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+    scheme:
+      testTargets: []
+      gatherCoverageData: false
+      buildConfiguration: Release
+
