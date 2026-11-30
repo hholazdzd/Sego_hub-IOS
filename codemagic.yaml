@@ -5,43 +5,104 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       xcode: latest
+      vars:
+        PROJECT_NAME: Sego_2017
+        SCHEME_NAME: Sego_2017
+        CONFIGURATION: Release
+        SDK_NAME: iphoneos
+        DERIVED_DATA_PATH: build/DerivedData
+        IPA_OUTPUT_DIR: build/ipa
+        IPA_FILE_NAME: Sego_2017-unsigned.ipa
     scripts:
-      - name: Generate Xcode project with XcodeGen
+      - name: Verify repository and project spec
+        script: |
+          set -euo pipefail
+          echo "Working directory: $(pwd)"
+          ls -la
+          test -f project.yml
+          cat project.yml
+      - name: Install and run XcodeGen
         script: |
           set -euo pipefail
           if ! command -v xcodegen >/dev/null 2>&1; then
+            echo "XcodeGen not found, installing via Homebrew..."
+            brew update
             brew install xcodegen
           fi
-          xcodegen generate
-      - name: Build unsigned iOS app
+          xcodegen --version
+          xcodegen generate --spec project.yml
+          test -d "${PROJECT_NAME}.xcodeproj"
+          ls -la "${PROJECT_NAME}.xcodeproj"
+      - name: Clean previous build outputs
         script: |
           set -euo pipefail
-          mkdir -p build
+          rm -rf "${DERIVED_DATA_PATH}" Payload "${IPA_OUTPUT_DIR}"
+          mkdir -p "${DERIVED_DATA_PATH}" "${IPA_OUTPUT_DIR}" Payload
+      - name: Build unsigned iOS app bundle
+        script: |
+          set -euo pipefail
           xcodebuild \
-            -project Sego_2017.xcodeproj \
-            -scheme Sego_2017 \
-            -sdk iphoneos \
-            -configuration Release \
-            -derivedDataPath build/DerivedData \
+            -project "${PROJECT_NAME}.xcodeproj" \
+            -scheme "${SCHEME_NAME}" \
+            -sdk "${SDK_NAME}" \
+            -configuration "${CONFIGURATION}" \
+            -derivedDataPath "${DERIVED_DATA_PATH}" \
+            ONLY_ACTIVE_ARCH=NO \
+            ARCHS="arm64" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build | xcpretty || xcodebuild \
+            -project "${PROJECT_NAME}.xcodeproj" \
+            -scheme "${SCHEME_NAME}" \
+            -sdk "${SDK_NAME}" \
+            -configuration "${CONFIGURATION}" \
+            -derivedDataPath "${DERIVED_DATA_PATH}" \
+            ONLY_ACTIVE_ARCH=NO \
+            ARCHS="arm64" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
             build
-      - name: Package unsigned IPA
+      - name: Locate built .app bundle
         script: |
           set -euo pipefail
-          APP_PATH=$(find build/DerivedData -name "*.app" -type d | head -n 1)
-          echo "APP_PATH=$APP_PATH"
-          test -n "$APP_PATH"
-          ls -lh "$APP_PATH"
-          rm -rf Payload build/ipa
-          mkdir -p Payload build/ipa
-          cp -R "$APP_PATH" Payload/
-          (cd Payload && zip -r -y "../build/ipa/Sego_2017-unsigned.ipa" .)
-          ls -lh build/ipa/Sego_2017-unsigned.ipa
+          echo "Searching for .app bundles inside ${DERIVED_DATA_PATH}..."
+          find "${DERIVED_DATA_PATH}" -name "*.app" -type d
+          APP_PATH="$(find "${DERIVED_DATA_PATH}/Build/Products/${CONFIGURATION}-${SDK_NAME}" -name "${PROJECT_NAME}.app" -type d | head -n 1)"
+          if [ -z "${APP_PATH}" ]; then
+            APP_PATH="$(find "${DERIVED_DATA_PATH}" -name "*.app" -type d | head -n 1)"
+          fi
+          echo "Selected APP_PATH: ${APP_PATH}"
+          test -n "${APP_PATH}"
+          test -d "${APP_PATH}"
+          ls -la "${APP_PATH}"
+          echo "APP_PATH=${APP_PATH}" >> "$CM_ENV"
+      - name: Package unsigned IPA inside Payload
+        script: |
+          set -euo pipefail
+          test -n "${APP_PATH}"
+          test -d "${APP_PATH}"
+          rm -rf Payload
+          mkdir -p Payload "${IPA_OUTPUT_DIR}"
+          cp -R "${APP_PATH}" "Payload/${PROJECT_NAME}.app"
+          test -d "Payload/${PROJECT_NAME}.app"
+          echo "Contents of Payload:"
+          ls -la Payload
+          echo "Contents of Payload/${PROJECT_NAME}.app:"
+          ls -la "Payload/${PROJECT_NAME}.app"
+          rm -f "${IPA_OUTPUT_DIR}/${IPA_FILE_NAME}"
+          zip -r -y "${IPA_OUTPUT_DIR}/${IPA_FILE_NAME}" Payload
+          test -f "${IPA_OUTPUT_DIR}/${IPA_FILE_NAME}"
+          echo "IPA archive contents:"
+          unzip -l "${IPA_OUTPUT_DIR}/${IPA_FILE_NAME}"
+          echo "IPA file size:"
+          ls -lh "${IPA_OUTPUT_DIR}/${IPA_FILE_NAME}"
     artifacts:
       - build/ipa/*.ipa
+
 
 
 
